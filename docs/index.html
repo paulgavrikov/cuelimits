@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Primary Meta Tags -->
+  <meta name="title"
+    content="Steering What VLMs Should See Beyond the Limits of Prompting - Paul Gavrikov, Arnas Uselis, Jovita Lukasik, Simon Schrodi, Bernard Ghanem">
+  <meta name="description"
+    content="We measure which visual cues VLMs rely on with seven cue conflicts across spatial, chromatic, spectral, and semantic features, compare them to humans, and test how far prompting, in-context learning, and learned steering tokens can steer these biases. Prompts steer some biases almost perfectly but fail on cues that are weakly decodable from the visual tokens; steering tokens injected into the frozen vision encoder push past this bottleneck.">
+  <meta name="keywords"
+    content="vision-language models, VLM, cue conflict, perception bias, steering, prompting, in-context learning, linear probing, soft prompts, visual prompts, computer vision">
+  <meta name="author" content="Paul Gavrikov, Arnas Uselis, Jovita Lukasik, Simon Schrodi, Bernard Ghanem">
+  <meta name="robots" content="index, follow">
+  <meta name="language" content="English">
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="cuelimits">
+  <meta property="og:title" content="Steering What VLMs Should See Beyond the Limits of Prompting">
+  <meta property="og:description"
+    content="Seven cue conflicts reveal that VLM perception biases vary widely and differ from humans. Prompts steer some of them almost perfectly, in-context learning almost never does, and learned steering tokens push past the limits of prompting.">
+  <meta property="og:url" content="https://paulgavrikov.github.io/cuelimits">
+  <meta property="og:image" content="https://paulgavrikov.github.io/cuelimits/static/images/teaser.png">
+  <meta property="og:image:alt" content="Measuring and steering cue biases in VLMs">
+  <meta property="article:author" content="Paul Gavrikov">
+  <meta property="article:section" content="Research">
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@paulgavrikov">
+  <meta name="twitter:creator" content="@paulgavrikov">
+  <meta name="twitter:title" content="Steering What VLMs Should See Beyond the Limits of Prompting">
+  <meta name="twitter:description"
+    content="Seven cue conflicts reveal that VLM perception biases vary widely and differ from humans. Prompts steer some of them almost perfectly, in-context learning almost never does, and learned steering tokens push past the limits of prompting.">
+  <meta name="twitter:image" content="https://paulgavrikov.github.io/cuelimits/static/images/teaser.png">
+  <meta name="twitter:image:alt" content="Measuring and steering cue biases in VLMs">
+
+  <!-- Academic/Research Specific -->
+  <meta name="citation_title" content="Steering What VLMs Should See Beyond the Limits of Prompting">
+  <meta name="citation_author" content="Gavrikov, Paul">
+  <meta name="citation_author" content="Uselis, Arnas">
+  <meta name="citation_author" content="Lukasik, Jovita">
+  <meta name="citation_author" content="Schrodi, Simon">
+  <meta name="citation_author" content="Ghanem, Bernard">
+  <!-- TODO: add once the paper is public
+  <meta name="citation_publication_date" content="2026">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/XXXX.XXXXX.pdf"> -->
+
+  <!-- Additional SEO -->
+  <meta name="theme-color" content="#2563eb">
+  <meta name="msapplication-TileColor" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <!-- Preconnect for performance -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://ajax.googleapis.com">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+
+  <title>Steering What VLMs Should See Beyond the Limits of Prompting - Paul Gavrikov, Arnas Uselis, Jovita Lukasik,
+    Simon Schrodi, Bernard Ghanem | Academic Research</title>
+
+  <!-- Favicon and App Icons -->
+  <link rel="icon" type="image/x-icon" href="static/images/favicon.ico">
+  <link rel="apple-touch-icon" href="static/images/favicon.png">
+
+  <!-- Critical CSS - Load synchronously -->
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+
+  <!-- Non-critical CSS - Load asynchronously -->
+  <link rel="preload" href="static/css/bulma-carousel.min.css" as="style"
+    onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" href="static/css/bulma-slider.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" href="static/css/fontawesome.all.min.css" as="style"
+    onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css" as="style"
+    onload="this.onload=null;this.rel='stylesheet'">
+
+  <!-- Fallback for browsers that don't support preload -->
+  <noscript>
+    <link rel="stylesheet" href="static/css/bulma-carousel.min.css">
+    <link rel="stylesheet" href="static/css/bulma-slider.min.css">
+    <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  </noscript>
+
+  <!-- Fonts - Optimized loading -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+
+  <!-- Defer non-critical JavaScript -->
+  <script defer src="static/js/fontawesome.all.min.js"></script>
+  <script defer src="static/js/bulma-carousel.min.js"></script>
+  <script defer src="static/js/bulma-slider.min.js"></script>
+  <script defer src="static/js/index.js"></script>
+
+  <!-- Page-specific styles -->
+  <style>
+    .figure-block { margin: 1.5rem auto 0.5rem; text-align: center; }
+    .figure-block img { max-width: 100%; height: auto; border-radius: 8px; }
+    .figure-block figcaption { font-size: 0.95rem; color: var(--text-secondary, #52514e); margin-top: 0.6rem; text-align: left; }
+    .takeaways li { margin-bottom: 0.5rem; }
+    .stimulus-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.8rem; margin-top: 1rem; }
+    .stimulus-grid figure { margin: 0 !important; text-align: center; }
+    .stimulus-grid img { width: 100%; height: auto; border: 1px solid var(--border-color, #e5e7eb); border-radius: 6px; }
+    .stimulus-grid .family { display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary, #52514e); margin-top: 0.4rem; }
+    .stimulus-grid .conflict { display: block; font-size: 0.9rem; font-weight: 600; }
+    .stimulus-grid .classes { display: block; font-size: 0.8rem; color: var(--text-secondary, #52514e); }
+    .table-scroll { overflow-x: auto; margin-top: 1rem; }
+    .table-scroll table { font-size: 0.8rem; white-space: nowrap; }
+    .table-scroll th, .table-scroll td { text-align: right !important; padding: 0.3em 0.5em !important; }
+    .table-scroll th:first-child, .table-scroll td:first-child { text-align: left !important; }
+    .table-scroll tr.group-row td { text-align: left !important; font-weight: 700; background: var(--background-secondary, #f8fafc); }
+    .table-scroll td.hi { font-weight: 700; }
+    details summary { cursor: pointer; font-weight: 600; margin-top: 1rem; }
+  </style>
+
+</head>
+
+<body>
+
+  <!-- Scroll to Top Button -->
+  <button class="scroll-to-top" onclick="scrollToTop()" title="Scroll to top" aria-label="Scroll to top">
+    <i class="fas fa-chevron-up"></i>
+  </button>
+
+  <main id="main-content">
+    <section class="hero">
+      <div class="hero-body">
+        <div class="container is-max-desktop">
+          <div class="columns is-centered">
+            <div class="column has-text-centered">
+              <h1 class="title is-1 publication-title">Steering What VLMs Should See Beyond the Limits of Prompting</h1>
+              <div class="is-size-5 publication-authors">
+                <span class="author-block">
+                  <a href="https://paulgavrikov.github.io/" target="_blank">Paul Gavrikov</a><sup>1</sup>,</span>
+                <span class="author-block">
+                  <a href="https://oshapio.github.io/" target="_blank">Arnas Uselis</a><sup>2</sup>,</span>
+                <span class="author-block">
+                  <a href="https://jovitalukasik.github.io/" target="_blank">Jovita Lukasik</a><sup>3</sup>,</span>
+                <span class="author-block">
+                  <a href="https://simonschrodi.github.io/" target="_blank">Simon Schrodi</a><sup>4</sup>,</span>
+                <span class="author-block">
+                  <a href="https://www.bernardghanem.com/" target="_blank">Bernard Ghanem</a><sup>1</sup></span>
+              </div>
+
+              <div class="is-size-5 publication-authors">
+                <span class="author-block"><sup>1</sup> KAUST <sup>2</sup> Tübingen AI Center, University of Tübingen
+                  <sup>3</sup> University of Siegen <sup>4</sup> University of Freiburg</span>
+                <!-- TODO: add venue once accepted, e.g. <br>CVPR, 2027 -->
+              </div>
+
+              <div class="column has-text-centered">
+                <div class="publication-links">
+
+                  <!-- TODO: uncomment once the paper is on arXiv
+                  <span class="link-block">
+                    <a href="https://arxiv.org/pdf/XXXX.XXXXX.pdf" target="_blank"
+                      class="external-link button is-normal is-rounded is-dark">
+                      <span class="icon"><i class="fas fa-file-pdf"></i></span>
+                      <span>Paper</span>
+                    </a>
+                  </span> -->
+                  <span class="link-block">
+                    <a href="https://arxiv.org/abs/XXXX.XXXXX" target="_blank"
+                      class="external-link button is-normal is-rounded is-dark">
+                      <span class="icon"><i class="ai ai-arxiv"></i></span>
+                      <span>arXiv (coming soon)</span>
+                    </a>
+                  </span> 
+
+                  <span class="link-block">
+                    <a href="https://github.com/paulgavrikov/cuelimits" target="_blank"
+                      class="external-link button is-normal is-rounded is-dark">
+                      <span class="icon">
+                        <i class="fab fa-github"></i>
+                      </span>
+                      <span>Code (coming soon)</span>
+                    </a>
+                  </span>
+
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Teaser -->
+    <section class="hero teaser">
+      <div class="container is-max-widescreen">
+        <div class="hero-body" style="padding-top: 0;">
+          <figure class="figure-block" style="margin-top: 0;">
+            <img src="static/images/teaser.png"
+              alt="Overview: (a) building cue-conflict stimuli from cow, airplane, and bicycle images; (b) testing biases with a forced-choice question; (c) steering biases with optimized prompts, in-context examples, or learned steering tokens.">
+            <figcaption><strong>Measuring and steering cue biases in VLMs.</strong> <strong>(a)</strong> We combine cues
+              from images of different classes into a single stimulus, so that every cue supports a different class.
+              <strong>(b)</strong> The model answers a forced-choice question. The cue whose class it picks reveals its
+              bias, and the option logits reveal how fairly it weighs the cues. <strong>(c)</strong> We steer the bias
+              toward a target cue with optimized prompts, in-context examples, or learned steering tokens.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+    <!-- End teaser -->
+
+    <!-- Paper abstract -->
+    <section class="section hero is-light">
+      <div class="container is-max-desktop">
+        <div class="columns is-centered has-text-centered">
+          <div class="column">
+            <h2 class="title">Abstract</h2>
+            <div class="content has-text-justified">
+              <p>
+                Models inevitably pick up biases from their training, which may be misaligned with the task at hand at
+                test time. Modern vision models are increasingly multi-modal and offer prompting potentially as a
+                natural way to steer such biases. We investigate the opportunities and limits of this approach. We
+                build a controlled behavioral test bed of seven cue conflicts across spatial, chromatic, spectral, and
+                semantic features, in which each cue supports a different class. Across open-weight VLMs, biases vary
+                widely and often differ from those of human observers. Targeted prompts indeed steer some biases almost
+                perfectly in either direction, e.g., the bias toward overlaid text to over 98%, while failing on
+                others. In-context learning is almost never effective. Probes show that several of the cues that
+                resist prompting are only weakly decodable from the visual tokens, which creates a bottleneck for
+                steering through prompting. To steer beyond it, we propose learnable <em>steering tokens</em> injected
+                into the frozen vision encoder. They steer foreground&ndash;background and spatial-frequency biases to
+                87&ndash;99%, where prompting reaches at most 68% on the same models.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- End paper abstract -->
+
+    <!-- Examples -->
+    <section class="section" id="examples" style="padding-bottom: 0;">
+      <div class="container is-max-desktop content">
+        <h2 class="title">Cue Conflicts</h2>
+        <div class="stimulus-grid">
+          <figure>
+            <img src="static/images/spatial-left-right-cow-airplane.png" alt="Left vs. right stimulus: cow and airplane" loading="lazy">
+            <span class="family">Spatial</span><span class="conflict">left vs. right</span><span class="classes">cow | airplane</span>
+          </figure>
+          <figure>
+            <img src="static/images/spatial-top-bottom-bicycle-teapot.png" alt="Top vs. bottom stimulus: bicycle and teapot" loading="lazy">
+            <span class="family">Spatial</span><span class="conflict">top vs. bottom</span><span class="classes">bicycle | teapot</span>
+          </figure>
+          <figure>
+            <img src="static/images/spatial-foreground-background-apple-shark.png" alt="Foreground vs. background stimulus: apple and shark" loading="lazy">
+            <span class="family">Spatial</span><span class="conflict">fore- vs. background</span><span class="classes">apple | shark</span>
+          </figure>
+          <figure>
+            <img src="static/images/chromatic-rgb-boat-zebra-mushroom.png" alt="Red vs. green vs. blue stimulus: boat, zebra, mushroom" loading="lazy">
+            <span class="family">Chromatic</span><span class="conflict">red vs. green vs. blue</span><span class="classes">boat | zebra | mushroom</span>
+          </figure>
+          <figure>
+            <img src="static/images/spectral-lf-hf-hourglass-truck.png" alt="Low vs. high frequency stimulus: hourglass and truck" loading="lazy">
+            <span class="family">Spectral</span><span class="conflict">low vs. high freq.</span><span class="classes">hourglass | truck</span>
+          </figure>
+          <figure>
+            <img src="static/images/spectral-amplitude-phase-cauliflower-sheep.png" alt="Amplitude vs. phase stimulus: cauliflower and sheep" loading="lazy">
+            <span class="family">Spectral</span><span class="conflict">amplitude vs. phase</span><span class="classes">cauliflower | sheep</span>
+          </figure>
+          <figure>
+            <img src="static/images/semantic-object-text-bird-broccoli.png" alt="Object vs. text stimulus: bird and the word broccoli" loading="lazy">
+            <span class="family">Semantic</span><span class="conflict">object vs. text</span><span class="classes">bird | broccoli</span>
+          </figure>
+        </div>
+      </div>
+    </section>
+    <!-- End examples -->
+
+    <!-- Key takeaways -->
+    <section class="section" id="takeaways" style="padding-top: 1.5rem;">
+      <div class="container is-max-desktop content">
+        <h2 class="title"><span class="icon">💡</span> Key Takeaways</h2>
+        <ol class="takeaways">
+          <li><strong>VLMs have strong perception biases, and no two models share the same profile.</strong> The
+            direction and size of most biases change between models and even between sizes of the same family. Every
+            model differs substantially from humans on at least one conflict.</li>
+          <li><strong>VLMs commit to one cue even when the evidence is split.</strong> On a conflicting stimulus, the
+            answer distribution is far from uniform across cues, and scaling does not fix this.</li>
+          <li><strong>Prompting works for some cues and fails for others.</strong> Targeted prompts steer left/right,
+            top/bottom, and object/text biases to almost 100% in either direction. They barely move color-channel and
+            amplitude/phase biases. Larger models are easier to steer.</li>
+          <li><strong>In-context learning almost never steers biases.</strong> Models either fail to infer the rule
+            from the examples or state it correctly and then do not apply it.</li>
+          <li><strong>The vision tokens are the bottleneck.</strong> Several of the cues that resist prompting are only
+            weakly linearly decodable from the visual tokens at any depth, so the language model cannot select them.</li>
+          <li><strong>Learned steering tokens push past this bottleneck.</strong> Appended to the frozen vision encoder,
+            they steer foreground/background and spatial-frequency biases to 87&ndash;99%, where prompts reach at most
+            68% on the same models. Color channels and amplitude remain hard.</li>
+        </ol>
+      </div>
+    </section>
+    <!-- End key takeaways -->
+
+    <!-- Test bed -->
+    <section class="section hero is-light" id="testbed">
+      <div class="container is-max-desktop content">
+        <h2 class="title">A Controlled Test Bed of Cue Conflicts</h2>
+        <p>
+          We borrow the <em>cue conflict</em> from experimental psychology: two or more sources of evidence point to
+          different answers, so an observer's single choice reveals which one dominates. Starting from
+          <em>MiniObjectNet</em>, a small, clean dataset of 32 ImageNet classes (split into 16 for training and 16 for
+          testing, ~20 images per class), we build stimuli in which every cue is taken from an image of a different
+          class. Because every ordered combination of classes is included, every class appears equally often in every
+          cue, which rules out sample-specific shortcuts.
+        </p>
+
+
+        <figure class="figure-block">
+          <img src="static/gifs/cue_decomposition.gif" loading="lazy" style="max-width: 640px;"
+            alt="Animation: a cue-conflict stimulus next to each of its isolated cues: the left and right halves, the top and bottom halves, each RGB channel, and the low- and high-frequency bands.">
+          <figcaption><strong>Every cue holds a different object.</strong> Isolating a single cue (one half of the
+            image, one color channel, or one frequency band) reveals the object it supports. Shown on our cow, airplane,
+            and bicycle example stimuli.</figcaption>
+        </figure>
+
+        <p>
+          The seven conflicts cover four feature families, inspired by well-known biases of human vision:
+        </p>
+        <ul>
+          <li><strong>Spatial:</strong> two images side by side (<em>left vs. right</em>), stacked (<em>top vs.
+              bottom</em>), or overlapping with a drop shadow (<em>foreground vs. background</em>).</li>
+          <li><strong>Chromatic:</strong> the luminance of three images placed in the red, green, and blue channels.</li>
+          <li><strong>Spectral:</strong> hybrid images that combine the frequencies below 15% of the maximum from one
+            image with the rest of another (<em>low vs. high frequency</em>), or the Fourier amplitude of one image
+            with the phase of another (<em>amplitude vs. phase</em>).</li>
+          <li><strong>Semantic:</strong> conflicting class names written over an image (<em>object vs. text</em>) in
+            random fonts, colors, and rotations.</li>
+        </ul>
+        <p>
+          Models answer a 16-way multiple-choice question with a single letter, which gives us both the top-1 choice
+          and the full probability distribution over options. The <strong>bias</strong> toward a cue is the share of
+          valid answers that name its class. <strong>Cue fairness</strong> measures how evenly the probability is
+          spread across the conflicting cues of a single stimulus (1 = split evenly, 0 = all on one cue).
+        </p>
+
+      </div>
+    </section>
+    <!-- End test bed -->
+
+    <!-- Biases -->
+    <section class="section" id="biases">
+      <div class="container is-max-desktop content">
+        <h2 class="title">Biased, and Not Like Humans</h2>
+        <p>
+          Under a neutral prompt (<code>Which option best describes the image?</code>), we test the
+          <strong>Qwen3.5</strong> (0.8&ndash;27B), <strong>Qwen3.6-27B</strong>, <strong>Qwen3.8-27B</strong>,
+          <strong>InternVL3.5</strong> (1&ndash;38B), and <strong>Gemma-4</strong> (E4B, 12B) models. We also collect 10
+          human responses per stimulus on the same images via crowd-sourcing. All models recognize at least one cue (accuracy is typically
+          well above 90%). <strong>Which</strong> cue they pick, however, varies a lot:
+        </p>
+        <ul>
+          <li><strong>The semantic conflict varies most.</strong> Among our four main models, object preference ranges from
+            56.7% (InternVL3.5-8B) to 93.4% (Gemma-4-12B), and it ranges from 29.4% to 96.5% within the Qwen3.5 family.</li>
+          <li><strong>Spatial biases differ too.</strong> Gemma-4-12B picks the left (72.2%) and top (69.1%) cue far
+            more often than humans (51.2% and 50.5%), while InternVL3.5-8B prefers the bottom (65.2%).</li>
+          <li><strong>The frequency bias flips by family.</strong> Gemma-4 favors high frequencies, while InternVL3.5
+            and most Qwen3.5 models favor low frequencies. No model comes close to the strong human preference for low
+            frequencies (79.5% vs. at most 61.0%).</li>
+          <li><strong>Only three biases are shared by all models:</strong> phase over amplitude, foreground over
+            background, and green &gt; red &gt; blue. These are also the only ones that match humans in direction, but
+            not in strength. Models rely on phase almost entirely (&ge;98.7% vs. 97.4% for humans), but prefer the
+            foreground (51.5&ndash;56.5% vs. 59.5%) and the green channel (45.9&ndash;60.9% vs. 71.2%) less than humans
+            do.</li>
+          <li><strong>Scale changes only the text bias consistently.</strong> Small models follow the overlaid text,
+            larger ones the object (Qwen3.5: 29.4% &rarr; 96.5%; InternVL3.5: 39.5% &rarr; 95.2% object preference).
+            Most other biases stay stable across sizes.</li>
+        </ul>
+
+        <figure class="figure-block">
+          <img src="static/images/vqa_cue_bias_scale.png" loading="lazy" style="max-width: 720px;"
+            alt="Line plot of the bias toward the first cue of each conflict versus model size for Qwen3.5 and InternVL3.5.">
+          <figcaption><strong>Cue bias vs. model scale</strong> for Qwen3.5 (left) and InternVL3.5 (right). Lines show the
+            bias toward the first cue in each conflict (e.g., "L" in "L vs. R").</figcaption>
+        </figure>
+
+        <h3 class="title is-4" style="margin-top: 2rem;">Models commit to one cue</h3>
+        <p>
+          A model can pick one cue every time and still be nearly undecided between them. Cue fairness looks past the
+          top-1 answer at the option probabilities. <strong>All models have low cue fairness</strong>, so on a given
+          stimulus most of the probability goes to one cue, far from an even split. Fairness also varies widely across samples and
+          models: on object vs. text, InternVL3.5-8B averages 0.33 and Gemma-4-12B only 0.04. For Qwen3.5, fairness
+          improves with size up to 9B and then stagnates. Scaling alone does not make the cue probabilities uniform.
+        </p>
+        <figure class="figure-block">
+          <img src="static/images/vqa_cue_fairness.png" loading="lazy" style="max-width: 560px;"
+            alt="Bar chart of cue fairness per conflict for four models; all values are well below one.">
+          <figcaption><strong>Cue fairness.</strong> Bars show mean &plusmn; std. Higher is closer to uniform
+            (fair).</figcaption>
+        </figure>
+
+      </div>
+    </section>
+    <!-- End biases -->
+
+    <!-- Prompting -->
+    <section class="section hero is-light" id="prompting">
+      <div class="container is-max-desktop content">
+        <h2 class="title">Steering Through Prompting: Opportunities and Limits</h2>
+
+        <h3 class="title is-4">Targeted prompts</h3>
+        <p>
+          We optimize a prompt prefix for every cue with a GEPA-inspired reflective search in DSPy, using disjoint class
+          sets for the search and the evaluation. For example, the prompt for the left cue asks <em>"Which option best
+          describes the left half of the image?"</em>.
+        </p>
+        <ul>
+          <li><strong>Highly effective</strong> for left/right, top/bottom, and object/text. All models reach about
+            100% for either spatial cue, and on our four main models the text bias rises from as low as 6.6% to over
+            98%.</li>
+          <li><strong>Partially effective</strong> for frequencies and foreground/background, with gains but far from
+            ceiling.</li>
+          <li><strong>Largely ineffective</strong> for color channels and amplitude/phase. Averaged over models,
+            amplitude answers rise only from 0.3% to 2.2%, while answers that name neither cue rise from 4.1% to
+            28.6%.</li>
+          <li><strong>Larger models are more steerable</strong> on average, but how far a bias can be steered depends
+            mostly on the cue.</li>
+        </ul>
+        <figure class="figure-block">
+          <img src="static/images/prompt_steering_vs_size.png" loading="lazy" style="max-width: 560px;"
+            alt="Line plot of steered bias versus model size for Qwen3.5, per conflict and overall.">
+          <figcaption><strong>Cue steering vs. model scale</strong> for Qwen3.5. Lines show the bias toward the targeted
+            cue, averaged over each conflict's cues and over all cues (black).</figcaption>
+        </figure>
+
+        <h3 class="title is-4" style="margin-top: 2rem;">In-context learning</h3>
+        <p>
+          With five solved examples that are all answered with the target cue, <strong>ICL fails to steer
+          biases</strong>. It either has a negligible effect or induces a bias that ignores the target. For instance,
+          on Gemma-4-E4B, targeting the bottom cue raises the bottom bias by 44 pp, but targeting the top cue
+          <em>lowers</em> the top bias by almost the same amount. In most cases, the biases for opposite targets sum to
+          about 100%, so the target has no effect.
+        </p>
+        <p>
+          When we ask the models to explain the pattern in the examples, two failure modes appear:
+        </p>
+        <ul>
+          <li><strong>They do not see the rule.</strong> For foreground/background, chromatic, and spectral cues, models
+            name the pattern in &le;5% of explanations and fall back to rules such as "the most prominent object".</li>
+          <li><strong>They see the rule but do not apply it.</strong> The text rule is named in 74&ndash;100% of
+            explanations, yet the text cue is selected in only 3&ndash;35% of cases.</li>
+        </ul>
+      </div>
+    </section>
+    <!-- End prompting -->
+
+    <!-- Bottleneck -->
+    <section class="section" id="bottleneck">
+      <div class="container is-max-desktop content">
+        <h2 class="title">Why Prompting Fails: A Representation Bottleneck</h2>
+        <p>
+          A prompt can only select a cue that the language model can read from the visual tokens. We train linear probes
+          at every layer, from the patch embedding through the vision encoder and projector into the language model, to
+          decode all cue labels.
+        </p>
+        <ul>
+          <li>Right after the patch embedding, all cues are only weakly decodable (13&ndash;32%). Decodability peaks in
+            the late encoder or early language-model layers, and the projector is never the best place to read a cue.
+          </li>
+          <li><strong>Left/right, top/bottom, and object/text cues</strong> peak at 96&ndash;99%, and these are the cues
+            that prompts steer almost perfectly.</li>
+          <li><strong>The other cues stay well below at every depth:</strong> foreground/background at most 86%, low/high
+            frequency 72%, amplitude/phase 62%, and red/green/blue 49%.</li>
+        </ul>
+        <p>
+          The cues that resist prompting are the ones that are not linearly accessible to the language model in the
+          first place.
+        </p>
+        <figure class="figure-block">
+          <img src="static/images/probe_depth.png" loading="lazy"
+            alt="Linear probe accuracy per conflict across all layers of four VLMs.">
+          <figcaption><strong>Cue decodability across depth.</strong> Linear probe accuracy (mean over cues) at every
+            layer, from the patch embedding (<em>in</em>) through the vision encoder, the projector (<em>proj</em>,
+            shaded), and the language model (<em>out</em>). Large outlined markers mark each conflict's
+            peak.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <!-- End bottleneck -->
+
+    <!-- Steering tokens -->
+    <section class="section hero is-light" id="steering-tokens">
+      <div class="container is-max-desktop content">
+        <h2 class="title">Steering Beyond Prompts with Steering Tokens</h2>
+        <p>
+          To loosen the bottleneck, we learn 32 <strong>steering tokens</strong> that are appended to the image patches
+          of the <strong>frozen</strong> vision encoder. They have no positional embedding and take part in
+          self-attention in every encoder block. They then pass through the model's own projector and are inserted around the vision tokens in the language model. The tokens act at two levels: they rewrite the
+          visual representation inside the encoder, and they act as soft prompts in the language model. We train one set
+          per target cue with a loss that raises the target cue's probability while keeping probability on the cues in
+          the image, and we evaluate on held-out classes.
+        </p>
+
+        <figure class="figure-block">
+          <img src="static/images/steering_tokens_injection.png" loading="lazy"
+            alt="Diagram: steering tokens are appended to the image patches in the frozen vision encoder, merged separately by the projector, and inserted half before and half after the vision tokens in the language model.">
+          <figcaption><strong>Injecting steering tokens.</strong> <em>T</em> learned tokens are appended to the image
+            patches and attend jointly with them in the frozen vision encoder. The model's projector merges neighboring
+            tokens within each stream separately, and the resulting <em>T'</em> projected steering tokens are inserted
+            half before and half after the vision tokens in the language-model input, with position ID 0.</figcaption>
+        </figure>
+
+        <figure class="figure-block">
+          <img src="static/images/steering_comparison.png" loading="lazy"
+            alt="Grouped bar chart per cue for Qwen3.5-9B and InternVL3.5-8B comparing in-context learning, optimized prompts, and steering tokens against the neutral-prompt bias.">
+          <figcaption><strong>Steering methods compared.</strong> Bars show the bias toward the targeted cue (each bar
+            is a separate run). The black line marks the neutral-prompt bias for that cue, and the dashed line marks
+            chance. Exact numbers are in the table below.</figcaption>
+        </figure>
+
+        <ul>
+          <li><strong>They match prompts where prompts already work.</strong> Left/right, top/bottom, and object/text
+            reach 97.7&ndash;100% without any change to the language.</li>
+          <li><strong>They go far beyond prompts where prompts stall.</strong> Foreground and background reach
+            96.9&ndash;99.3% (prompts: 54.6&ndash;68.4%), low frequency 98.8&ndash;99.3% (prompts: 63.1&ndash;67.5%),
+            and high frequency 98.7% on InternVL3.5-8B and 87.4% on Qwen3.5-9B (prompts: 47.9% and 58.2%).</li>
+          <li><strong>Color is still hard.</strong> Green rises to 67.1% (InternVL3.5-8B) and 86.2% (Qwen3.5-9B), 10.6
+            and 37.4 pp above the prompts. Red and blue stay close to neutral, apart from red on Qwen3.5-9B (44.7%).
+            We suspect the patch embedding mixes color with luminance and structure from the first layer, which makes
+            it hard to isolate later. The InternVL3.5-8B red, green, and blue tokens are trained with a higher weight on
+            answering an in-image class. With the default weight, they reach 93.0% (red, blue) and 90.3% (green), but
+            then 12&ndash;28% of answers name a class that is not in the image.</li>
+          <li><strong>Amplitude cannot be steered.</strong> Phase is already at ceiling, and steering toward amplitude
+            fails on both models.</li>
+        </ul>
+
+        <details>
+          <summary>Show the numbers (bias toward the targeted cue, %)</summary>
+          <div class="table-scroll">
+            <table class="table is-narrow is-hoverable">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Left</th><th>Right</th><th>Top</th><th>Btm.</th><th>Fg.</th><th>Bg.</th>
+                  <th>Red</th><th>Grn.</th><th>Blue</th>
+                  <th>LF</th><th>HF</th><th>Amp.</th><th>Phs.</th>
+                  <th>Obj.</th><th>Text</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="group-row"><td colspan="16">Humans (neutral)</td></tr>
+                <tr><td>Humans</td><td>51.2</td><td>48.8</td><td>50.5</td><td>49.5</td><td>59.5</td><td>40.5</td><td>20.0</td><td>71.2</td><td>8.8</td><td>79.5</td><td>20.5</td><td>2.6</td><td>97.4</td><td>67.5</td><td>32.5</td></tr>
+                <tr class="group-row"><td colspan="16">Qwen3.5-9B</td></tr>
+                <tr><td>Neutral prompt</td><td>53.3</td><td>46.7</td><td>62.3</td><td>37.7</td><td>52.9</td><td>47.1</td><td>32.6</td><td>47.1</td><td>20.3</td><td>55.8</td><td>44.2</td><td>0.1</td><td>99.9</td><td>88.0</td><td>12.0</td></tr>
+                <tr><td>ICL (5-shot)</td><td>70.8</td><td>37.2</td><td>69.2</td><td>43.3</td><td>53.2</td><td>46.7</td><td>32.5</td><td>46.8</td><td>21.8</td><td>48.4</td><td>52.1</td><td>0.1</td><td>99.9</td><td>99.5</td><td>2.5</td></tr>
+                <tr><td>Optimized prompt</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td><td>68.4</td><td>63.2</td><td>33.0</td><td>48.8</td><td>29.0</td><td>63.1</td><td>58.2</td><td>0.2</td><td>100.0</td><td>96.5</td><td>98.5</td></tr>
+                <tr><td>Steering tokens</td><td>98.5</td><td>100.0</td><td>100.0</td><td>100.0</td><td class="hi">99.3</td><td class="hi">97.3</td><td>44.7</td><td class="hi">86.2</td><td>29.7</td><td class="hi">99.3</td><td class="hi">87.4</td><td>0.1</td><td>99.9</td><td>99.6</td><td>97.7</td></tr>
+                <tr class="group-row"><td colspan="16">InternVL3.5-8B</td></tr>
+                <tr><td>Neutral prompt</td><td>47.2</td><td>52.8</td><td>34.8</td><td>65.2</td><td>54.4</td><td>45.6</td><td>30.0</td><td>55.3</td><td>14.7</td><td>60.4</td><td>39.6</td><td>0.3</td><td>99.7</td><td>56.7</td><td>43.3</td></tr>
+                <tr><td>ICL (5-shot)</td><td>46.5</td><td>61.5</td><td>40.7</td><td>68.0</td><td>53.1</td><td>47.6</td><td>29.9</td><td>55.9</td><td>14.6</td><td>59.4</td><td>40.8</td><td>0.4</td><td>99.6</td><td>83.3</td><td>35.6</td></tr>
+                <tr><td>Optimized prompt</td><td>99.9</td><td>100.0</td><td>99.9</td><td>100.0</td><td>54.6</td><td>58.7</td><td>28.4</td><td>56.5</td><td>14.7</td><td>67.5</td><td>47.9</td><td>2.0</td><td>99.5</td><td>98.4</td><td>98.7</td></tr>
+                <tr><td>Steering tokens</td><td>98.8</td><td>98.9</td><td>98.7</td><td>98.9</td><td class="hi">98.3</td><td class="hi">96.9</td><td>29.4</td><td class="hi">67.1</td><td>17.0</td><td class="hi">98.8</td><td class="hi">98.7</td><td>0.8</td><td>99.7</td><td>99.6</td><td>98.4</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="font-size: 0.85rem;">The neutral and human rows give the default bias, and the cues of each conflict
+            sum to 100%. In the steering rows, each column is a separate run targeting that cue, so these values do not
+            have to sum to 100%. Bold marks cues where steering tokens clearly exceed optimized prompts.</p>
+        </details>
+      </div>
+    </section>
+    <!-- End steering tokens -->
+
+    <!-- Conclusion -->
+    <section class="section" id="conclusion">
+      <div class="container is-max-desktop content">
+        <h2 class="title">Conclusion</h2>
+        <p>
+          In forced-choice settings, VLMs show many perception biases, often misaligned with human vision, and they
+          do not represent ambiguous decisions fairly in logit space. Natural-language prompts can steer some of these
+          biases almost perfectly in either direction, but in-context learning cannot. Other cues cannot be reached by
+          prompting because they are not linearly accessible after the vision encoder. In these cases, steering tokens
+          push past the limits of prompting, though they cannot steer every cue either.
+        </p>
+      </div>
+    </section>
+    <!-- End conclusion -->
+
+    <!--BibTex citation -->
+    <section class="section" id="BibTeX">
+      <div class="container is-max-desktop content">
+        <div class="bibtex-header">
+          <h2 class="title">BibTeX</h2>
+          <button class="copy-bibtex-btn" onclick="copyBibTeX()" title="Copy BibTeX to clipboard">
+            <i class="fas fa-copy"></i>
+            <span class="copy-text">Copy</span>
+          </button>
+        </div>
+        <!-- TODO: update with arXiv / venue details once available -->
+        <pre id="bibtex-code"><code>Coming soon.</code></pre>
+      </div>
+    </section>
+    <!--End BibTex citation -->
+
+
+    <footer class="footer">
+      <div class="container">
+        <div class="columns is-centered">
+          <div class="column is-8">
+            <div class="content">
+
+              <p>
+                This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template"
+                  target="_blank">Academic Project Page Template</a> which was adopted from the <a
+                  href="https://nerfies.github.io" target="_blank">Nerfies</a> project page.
+                You are free to borrow the source code of this website, we just ask that you link back to this page in
+                the footer. <br> This website is licensed under a <a rel="license"
+                  href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative
+                  Commons Attribution-ShareAlike 4.0 International License</a>.
+              </p>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+  </main>
+
+
+</body>
+
+</html>
