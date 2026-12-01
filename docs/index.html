@@ -119,6 +119,16 @@
     .table-scroll tr.group-row td { text-align: left !important; font-weight: 700; background: var(--background-secondary, #f8fafc); }
     .table-scroll td.hi { font-weight: 700; }
     details summary { cursor: pointer; font-weight: 600; margin-top: 1rem; }
+    /* click-to-magnify */
+    #main-content img { cursor: zoom-in; }
+    .lightbox { position: fixed; inset: 0; z-index: 1000; display: none; overflow: auto; background: rgba(0, 0, 0, 0.88);
+                -webkit-overflow-scrolling: touch; touch-action: pinch-zoom pan-x pan-y; }
+    .lightbox.open { display: flex; }
+    .lightbox img { margin: auto; max-width: 96vw; max-height: 92vh; background: #fff; border-radius: 6px; cursor: zoom-in; }
+    .lightbox.full img { max-width: none; max-height: none; cursor: zoom-out; }
+    .lightbox-close { position: fixed; top: 12px; right: 14px; z-index: 1001; width: 44px; height: 44px; border: 0; border-radius: 50%;
+                      background: rgba(255, 255, 255, 0.15); color: #fff; font-size: 28px; line-height: 44px; cursor: pointer; }
+    body.lightbox-open { overflow: hidden; }
   </style>
 
 </head>
@@ -637,6 +647,27 @@
   </main>
 
 
+
+  <!-- Click-to-magnify: tap an image to open it full screen; tap it again for actual size; tap outside, x or Esc to close -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged image">
+    <button class="lightbox-close" aria-label="Close">&times;</button>
+    <img alt="">
+  </div>
+  <script>
+    (function () {
+      var box = document.getElementById('lightbox'), big = box.querySelector('img');
+      function close() { box.classList.remove('open', 'full'); document.body.classList.remove('lightbox-open'); big.removeAttribute('src'); }
+      document.querySelectorAll('#main-content img').forEach(function (img) {
+        img.addEventListener('click', function () {
+          big.src = img.currentSrc || img.src; big.alt = img.alt || '';
+          box.classList.add('open'); document.body.classList.add('lightbox-open');
+        });
+      });
+      big.addEventListener('click', function (e) { e.stopPropagation(); box.classList.toggle('full'); });
+      box.addEventListener('click', close);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box.classList.contains('open')) close(); });
+    })();
+  </script>
 </body>
 
 </html>
