@@ -111,7 +111,8 @@
     .stimulus-grid .family { display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary, #52514e); margin-top: 0.4rem; }
     .stimulus-grid .conflict { display: block; font-size: 0.9rem; font-weight: 600; }
     .stimulus-grid .classes { display: block; font-size: 0.8rem; color: var(--text-secondary, #52514e); }
-    .table-scroll { overflow-x: auto; margin-top: 1rem; }
+    .section > .container { min-width: 0; width: 100%; }  /* in .hero sections the container is a flex item sized to its content; keep it at viewport width so wide tables scroll inside */
+    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 1rem; }
     .table-scroll table { font-size: 0.8rem; white-space: nowrap; }
     .table-scroll th, .table-scroll td { text-align: right !important; padding: 0.3em 0.5em !important; }
     .table-scroll th:first-child, .table-scroll td:first-child { text-align: left !important; }
